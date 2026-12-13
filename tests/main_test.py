@@ -358,6 +358,20 @@ def test_f_string_not_formatted(
     assert ret == 1
 
 
+@pytest.mark.parametrize("kind", ["cdef", "cpdef"])
+def test_class_method_does_not_shadow_import(capsys: Any, kind: str) -> None:
+    src = (
+        "from libc.math cimport floor\n"
+        "cdef class Foo:\n"
+        f"    {kind} double floor(self, double value):\n"
+        "        return floor(value)\n"
+    )
+    ret = _main(src, "t.pyx", SharedState(), ext=".pyx", no_pycodestyle=True)
+    out, _ = capsys.readouterr()
+    assert out == ""
+    assert ret == 0
+
+
 @pytest.mark.parametrize(
     ("src", "expected"),
     [
