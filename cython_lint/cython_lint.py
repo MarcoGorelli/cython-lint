@@ -391,19 +391,21 @@ def visit_funcdef(  # noqa: PLR0913,PLR0917
         if isinstance(_child, CArgDeclNode):
             args.extend(_args_from_cargdecl(_child))
 
+    method_declaration = None
     if isinstance(node, CFuncDefNode):
         _declarator: CDeclaratorNode = node.declarator  # type: ignore[assignment]
         func = _func_from_base(_declarator)
-        func_name = _name_from_name_node(_name_from_base(func.base))  # type: ignore[attr-defined]
-        # Record inline stand-alone functions:
-        is_method = False
+        name_node = _name_from_base(func.base)  # type: ignore[attr-defined]
+        func_name = _name_from_name_node(name_node)
+        # A method declaration binds its name on the class, not in the module.
+        # Local declarations inside the method can still shadow a module import.
         parent = node._cl_parent  # type: ignore[missing-attribute]
         while parent is not None:
             if isinstance(parent, CClassDefNode):
-                is_method = True
+                method_declaration = Token(func_name, *name_node.pos[1:])
                 break
             parent = parent._cl_parent
-        if "inline" in node.modifiers and not is_method:
+        if "inline" in node.modifiers and method_declaration is None:
             shared_state.register_inline_cfunction(
                 filename, func_name, node.pos[1], violations
             )
@@ -428,7 +430,7 @@ def visit_funcdef(  # noqa: PLR0913,PLR0917
                     f"'{_def[0]}' defined but unused (try prefixing with underscore?)",
                 )
             )
-        if _def[0] in [_import[0] for _import in global_imports]:
+        if _def != method_declaration and _def[0] in [i[0] for i in global_imports]:
             _global_import = next(  # pragma: no cover
                 _import for _import in global_imports if _import[0] == _def[0]
             )
