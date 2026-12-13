@@ -631,6 +631,21 @@ def test_pycodestyle(
     assert ret == exp_ret
 
 
+def test_pycodestyle_without_launcher_on_path(
+    tmp_path: Path,
+    capsys: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    file = tmp_path / "t.py"
+    file.write_text("while True: pass\n", encoding="utf-8")
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    ret = _main("", str(file), SharedState(), ext=".pxd")
+    out, _ = capsys.readouterr()
+    assert out == f"{file}:1:11: E701 multiple statements on one line (colon)\n"
+    assert ret == 1
+
+
 @pytest.mark.skipif(
     tuple(Cython.__version__.split(".")) < ("3",),
     reason="invalid syntax only in new Cython",
