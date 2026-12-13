@@ -1226,6 +1226,9 @@ def run_pycodestyle(
 ) -> None:
     output = subprocess.run(
         [
+            # Isolated installs may not expose the pycodestyle script on PATH.
+            sys.executable,
+            "-m",
             "pycodestyle",
             f"--ignore={','.join(PYCODESTYLE_CODES | ignore)}",
             f"--max-line-length={line_length}",
